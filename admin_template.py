@@ -29,11 +29,9 @@ def get_admin_html(user_count, admin_secret, users_table_html):
         .btn-title-tab {{ background: #FF8C00; color: #000; border: none; padding: 6px 12px; border-radius: 4px; font-weight: bold; cursor: pointer; margin-left: 6px; }}
         .btn-title-tab:hover {{ background: #FFA500; }}
 
-        /* Zöld színű Számla kiállítás gomb stílusa */
         .btn-invoice-tab {{ background: #27AE60; color: #fff; border: none; padding: 5px 10px; border-radius: 4px; font-weight: bold; cursor: pointer; }}
         .btn-invoice-tab:hover {{ background: #2ECC71; }}
 
-        /* Zöld színű, enyhén pulzáló Chat nyitása gomb stílusa */
         .btn-chat-open {{ background: #27AE60; color: #fff; border: none; padding: 5px 10px; border-radius: 4px; font-weight: bold; cursor: pointer; margin-right: 5px; animation: pulse-green 2s infinite; }}
         .btn-chat-open:hover {{ background: #2ECC71; }}
 
@@ -170,9 +168,53 @@ def get_admin_html(user_count, admin_secret, users_table_html):
             let card = document.getElementById('client-registry-card');
             if (card.style.display === 'none' || card.style.display === 'none !important' || card.style.display === '') {{
                 card.style.setProperty('display', 'block', 'important');
+                renderAdminCalendar();
             }} else {{
                 card.style.setProperty('display', 'none', 'important');
             }}
+        }}
+
+        function renderAdminCalendar() {{
+            let container = document.getElementById('admin-calendar-container');
+            if (!container || container.innerHTML.trim() !== '') return;
+            const monthNames = ["Január", "Február", "Március", "Április", "Május", "Június", "Július", "Augusztus", "Szeptember", "Október", "November", "December"];
+            const dayHeaders = ["H", "K", "Sze", "Cs", "P", "Szo", "V"];
+
+            let calendarHtml = '';
+            for (let m = 0; m < 12; m++) {{
+                let year = 2027;
+                let firstDay = new Date(year, m, 1).getDay();
+                let firstDayIndex = (firstDay === 0) ? 6 : firstDay - 1;
+                let daysInMonth = new Date(year, m + 1, 0).getDate();
+
+                calendarHtml += `<div style="background: #121212; padding: 12px; border-radius: 8px; border: 1px solid #444;">`;
+                calendarHtml += `<h4 style="color: #FF8C00; text-align: center; margin: 0 0 8px 0;">2027. ${{monthNames[m]}}</h4>`;
+                calendarHtml += `<div style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; text-align: center; font-weight: bold; font-size: 11px; color: #888; margin-bottom: 6px;">`;
+                dayHeaders.forEach((d, idx) => {{
+                    let color = idx >= 5 ? '#FF8C00' : '#888';
+                    calendarHtml += `<div style="color: ${{color}};">${{d}}</div>`;
+                }});
+                calendarHtml += `</div>`;
+
+                calendarHtml += `<div style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px;">`;
+                for (let i = 0; i < firstDayIndex; i++) {{
+                    calendarHtml += `<div></div>`;
+                }}
+                for (let d = 1; d <= daysInMonth; d++) {{
+                    let dateObj = new Date(year, m, d);
+                    let dayOfWeek = dateObj.getDay();
+                    let isWeekend = (dayOfWeek === 0 || dayOfWeek === 6);
+                    let bg = isWeekend ? 'transparent' : '#27AE60';
+                    let color = isWeekend ? '#555' : '#fff';
+                    let dayStr = `2027. ${{monthNames[m]}} ${{d}}.`;
+
+                    calendarHtml += `<div onclick="alert('Napi időpontok és foglalások erre a napra: ${{dayStr}}');" style="background: ${{bg}}; color: ${{color}}; height: 28px; display: flex; align-items: center; justify-content: center; border-radius: 4px; font-size: 11px; font-weight: bold; cursor: ${{isWeekend ? 'default' : 'pointer'}};">`;
+                    calendarHtml += `${{d}}`;
+                    calendarHtml += `</div>`;
+                }}
+                calendarHtml += `</div></div>`;
+            }}
+            container.innerHTML = calendarHtml;
         }}
 
         function toggleUserTitleTab(username) {{
@@ -505,7 +547,7 @@ def get_admin_html(user_count, admin_secret, users_table_html):
     
     <div class="card" style="text-align: center; padding: 15px;">
         <button onclick="toggleClientRegistry()" style="background: #FF8C00; color: #000; font-size: 15px; padding: 10px 24px; border-radius: 6px; border: none; font-weight: bold; cursor: pointer;">
-            📋 Ügyfél nyilvántartás ({user_count})
+            📋 Ügyfél nyilvántartás & Naptár ({user_count})
         </button>
     </div>
 
@@ -519,6 +561,12 @@ def get_admin_html(user_count, admin_secret, users_table_html):
                 {users_table_html}
             </tbody>
         </table>
+
+        <h2 style="margin-top: 30px; color: #FF8C00;">2027. Évi Naptár & Időpont Nyilvántartás</h2>
+        <p style="color: #aaa; font-size: 13px;">Kattints bármelyik hétköznapra a napi munkaórák és foglalások megtekintéséhez.</p>
+        <div id="admin-calendar-container" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 15px; margin-top: 15px;">
+            <!-- Hónapok naptára -->
+        </div>
     </div>
 
     <!-- JOBB OLDALI NAPLÓZOTT BESZÉLGETÉS SÁV -->
