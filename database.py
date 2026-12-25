@@ -6,6 +6,7 @@ from firebase_admin import credentials, firestore
 DB_FILE = "adatbazis.json"
 CHAT_FILE = "chat_uzenetek.json"
 LOG_FILE = "chat_naplo.json"
+BOOKINGS_FILE = "foglalasok.json"
 
 db = None
 KEY_PATH = os.path.join(os.path.dirname(__file__), "firebase_key.json")
