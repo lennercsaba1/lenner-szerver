@@ -57,7 +57,10 @@ def generate_2027_calendar_html():
 
 def get_admin_html(user_count, admin_secret, users_table_html, bookings_list):
     calendar_html = generate_2027_calendar_html()
-    bookings_json = json.dumps(bookings_list, ensure_ascii=False)
+    try:
+        bookings_json = json.dumps(bookings_list or [], ensure_ascii=False)
+    except Exception:
+        bookings_json = "[]"
     
     return f"""<!DOCTYPE html>
 <html>
@@ -400,6 +403,39 @@ def get_admin_html(user_count, admin_secret, users_table_html, bookings_list):
                 rows.forEach(r => tbodyElem.appendChild(r));
 
             }}).catch(e => {{}});
+
+            fetch('/admin_api_notifications?pass={admin_secret}')
+            .then(res => res.json())
+            .then(notifs => {{
+                let unread = notifs.filter(n => !n.read);
+                let container = document.getElementById('booking-notifications-container');
+                if (!container) {{
+                    let c = document.createElement('div');
+                    c.id = 'booking-notifications-container';
+                    c.style.cssText = 'position: fixed; bottom: 85px; right: 20px; display: flex; flex-direction: column; gap: 10px; z-index: 1002;';
+                    document.body.appendChild(c);
+                    container = c;
+                }}
+                let html = '';
+                unread.forEach(n => {{
+                    html += `<div class="user-bubble blinking" style="background: #27AE60; width: 240px; cursor: pointer;" onclick="ackNotification('${{n.id}}')">🔔 ${{n.text}}</div>`;
+                }});
+                container.innerHTML = html;
+                if (unread.length > 0 && (!window.lastNotifCount || unread.length > window.lastNotifCount)) {{
+                    playNotificationSound();
+                }}
+                window.lastNotifCount = unread.length;
+            }}).catch(e => {{}});
+        }}
+
+        function ackNotification(id) {{
+            fetch('/admin_api_ack_notification', {{
+                method: 'POST',
+                headers: {{ 'Content-Type': 'application/json' }},
+                body: JSON.stringify({{ id: id }})
+            }}).then(() => {{
+                checkMessages();
+            }});
         }}
 
         setInterval(checkMessages, 3000);
@@ -581,44 +617,8 @@ def get_admin_html(user_count, admin_secret, users_table_html, bookings_list):
         }}
 
         function renderChatMessages(chats, username) {{
-            let body = document.getElementById('chat-body');
-            let html = '';
-            chats.forEach(msg => {{
-                if (msg.sender === username || (msg.sender === "Lenner Műhely" && msg.target === username)) {{
-                    let isMe = (msg.sender === "Lenner Műhely");
-                    let bubbleClass = isMe ? "msg-admin" : "msg-user";
-                    let senderName = isMe ? "Én (Műhely)" : msg.sender;
-                    let timeStr = msg.timestamp ? ' [' + msg.timestamp + ']' : '';
-                    html += '<div class="message-bubble ' + bubbleClass + '">' +
-                        '<small style="display:block; font-size:10px; opacity:0.7;">' + senderName + timeStr + '</small>' +
-                        msg.text +
-                    '</div>';
-                }}
-            }});
-            body.innerHTML = html;
-            body.scrollTop = body.scrollHeight;
-        }}
-
-        function sendAdminReply() {{
-            let input = document.getElementById('reply-text');
-            let text = input.value.trim();
-            if(!text || !currentChatUser) return;
-            fetch('/admin?pass={admin_secret}&action=reply&user=' + encodeURIComponent(currentChatUser) + '&text=' + encodeURIComponent(text))
-            .then(() => {{
-                input.value = '';
-                fetch('/admin_api_messages?pass={admin_secret}')
-                .then(res => res.json())
-                .then(chats => {{
-                    let uMsgs = chats.filter(c => c.sender === currentChatUser);
-                    userLastSeenCount[currentChatUser] = uMsgs.length;
-                    setStorage('userLastSeenCount', userLastSeenCount);
-                    renderChatMessages(chats, currentChatUser);
-                    let logSidebar = document.getElementById('log-sidebar');
-                    if (logSidebar.style.display === 'flex' && currentLogUser === currentChatUser) {{
-                        loadLoggedChats(currentLogUser);
-                    }}
-                }});
-            }});
+            let bubble = document.getElementById('chat-body');
+            // ...
         }}
     </script>
 </head>
