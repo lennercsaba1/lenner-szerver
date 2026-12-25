@@ -268,8 +268,10 @@ def get_admin_html(user_count, admin_secret, users_table_html, bookings_list):
                         '<span style="background: rgba(39,174,96,0.2); color: #27AE60; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: bold;">🟢 ELVÉGEZVE</span>' :
                         '<span style="background: rgba(255,140,0,0.2); color: #FF8C00; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: bold;">🔴 ESEDÉKES</span>';
                     
+                    let subInfo = booking.username.startsWith("telefon_") ? "📞 Telefonos rendelés" : booking.username;
+
                     html += `<div style="display: flex; align-items: center; gap: 10px;">`;
-                    html += `<div style="text-align: right;"><strong style="color: #FF8C00;">${{booking.name || booking.username}}</strong><br/><small style="color: #888;">${{booking.username}}</small></div>`;
+                    html += `<div style="text-align: right;"><strong style="color: #FF8C00;">${{booking.name || booking.username}}</strong><br/><small style="color: #888;">${{subInfo}}</small></div>`;
                     html += statusBadge;
                     
                     if (!isCompleted) {{
