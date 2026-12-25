@@ -168,7 +168,6 @@ def get_admin_html(user_count, admin_secret, users_table_html):
             let card = document.getElementById('client-registry-card');
             if (card.style.display === 'none' || card.style.display === 'none !important' || card.style.display === '') {{
                 card.style.setProperty('display', 'block', 'important');
-                renderAdminCalendar();
             }} else {{
                 card.style.setProperty('display', 'none', 'important');
             }}
@@ -236,6 +235,7 @@ def get_admin_html(user_count, admin_secret, users_table_html):
                 if (persistentBubbles[u]) {{ createOrUpdateBubble(u, false); }}
             }}
             checkMessages();
+            renderAdminCalendar();
         }};
 
         function checkMessages() {{
@@ -547,7 +547,7 @@ def get_admin_html(user_count, admin_secret, users_table_html):
     
     <div class="card" style="text-align: center; padding: 15px;">
         <button onclick="toggleClientRegistry()" style="background: #FF8C00; color: #000; font-size: 15px; padding: 10px 24px; border-radius: 6px; border: none; font-weight: bold; cursor: pointer;">
-            📋 Ügyfél nyilvántartás & Naptár ({user_count})
+            📋 Ügyfél nyilvántartás ({user_count})
         </button>
     </div>
 
@@ -561,10 +561,13 @@ def get_admin_html(user_count, admin_secret, users_table_html):
                 {users_table_html}
             </tbody>
         </table>
+    </div>
 
-        <h2 style="margin-top: 30px; color: #FF8C00;">2027. Évi Naptár & Időpont Nyilvántartás</h2>
-        <p style="color: #aaa; font-size: 13px;">Kattints bármelyik hétköznapra a napi munkaórák és foglalások megtekintéséhez.</p>
-        <div id="admin-calendar-container" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 15px; margin-top: 15px;">
+    <!-- 2027-ES ÉVI NAPTÁR KÖZVETLENÜL A KEZDŐLAPON -->
+    <div class="card">
+        <h2 style="color: #FF8C00; margin-bottom: 8px;">2027. Évi Naptár & Időpont Nyilvántartás</h2>
+        <p style="color: #aaa; font-size: 13px; margin-bottom: 15px;">Kattints bármelyik hétköznapra a napi munkaórák és foglalások megtekintéséhez.</p>
+        <div id="admin-calendar-container" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 15px;">
             <!-- Hónapok naptára -->
         </div>
     </div>
