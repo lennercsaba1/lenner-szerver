@@ -5,7 +5,7 @@ from datetime import datetime, timedelta
 from flask import Flask, request, jsonify, Response, redirect
 from werkzeug.security import generate_password_hash, check_password_hash
 
-from database import load_data, save_data, DB_FILE, CHAT_FILE, LOG_FILE
+from database import load_data, save_data, DB_FILE, CHAT_FILE, LOG_FILE, BOOKINGS_FILE
 from admin_template import get_admin_html
 
 app = Flask(__name__)
@@ -85,6 +85,24 @@ def admin():
             chats = load_data(CHAT_FILE)
             filtered_chats = [c for c in chats if c.get("sender") != target_user and c.get("target") != target_user]
             save_data(CHAT_FILE, filtered_chats)
+        return redirect(f"/admin?pass={ADMIN_SECRET}")
+
+    if action == "complete_booking":
+        slot_to_complete = request.args.get("slot", "")
+        bookings = load_data(BOOKINGS_FILE)
+        if isinstance(bookings, list):
+            for b in bookings:
+                if b.get("slot") == slot_to_complete:
+                    b["status"] = "ELVÉGEZVE"
+            save_data(BOOKINGS_FILE, bookings)
+        return redirect(f"/admin?pass={ADMIN_SECRET}")
+
+    if action == "delete_booking":
+        slot_to_delete = request.args.get("slot", "")
+        bookings = load_data(BOOKINGS_FILE)
+        if isinstance(bookings, list):
+            bookings = [b for b in bookings if b.get("slot") != slot_to_delete]
+            save_data(BOOKINGS_FILE, bookings)
         return redirect(f"/admin?pass={ADMIN_SECRET}")
 
     # Admin HTML felület összeállítása
@@ -167,7 +185,11 @@ def admin():
                 </td>
             </tr>"""
 
-    html = get_admin_html(user_count, ADMIN_SECRET, users_table_html)
+    bookings = load_data(BOOKINGS_FILE)
+    if not isinstance(bookings, list):
+        bookings = []
+
+    html = get_admin_html(user_count, ADMIN_SECRET, users_table_html, bookings)
     return Response(html, mimetype='text/html')
 
 
@@ -210,8 +232,50 @@ def admin_api_status():
 
 
 # ==========================================
-# APP VÉGPONTOK (Login, Register, SMS, Chat)
+# APP VÉGPONTOK (Login, Register, SMS, Chat, Foglalások)
 # ==========================================
+
+@app.route('/book_slot', methods=['POST'])
+def book_slot():
+    data = request.get_json(silent=True) or {}
+    username = data.get("username", "")
+    name = data.get("name", "")
+    slot = data.get("slot", "")
+    if not slot:
+        return jsonify({"error": "Hiányzó időpont"}), 400
+    bookings = load_data(BOOKINGS_FILE)
+    if not isinstance(bookings, list):
+        bookings = []
+    # 1 active booking limit per user
+    bookings = [b for b in bookings if b.get("username") != username]
+    bookings.append({
+        "username": username,
+        "name": name,
+        "slot": slot,
+        "status": "ESEDÉKES",
+        "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    })
+    save_data(BOOKINGS_FILE, bookings)
+    return jsonify({"status": "ok"}), 200
+
+
+@app.route('/cancel_slot', methods=['POST'])
+def cancel_slot():
+    data = request.get_json(silent=True) or {}
+    username = data.get("username", "")
+    slot = data.get("slot", "")
+    bookings = load_data(BOOKINGS_FILE)
+    if isinstance(bookings, list):
+        bookings = [b for b in bookings if not (b.get("username") == username and b.get("slot") == slot)]
+        save_data(BOOKINGS_FILE, bookings)
+    return jsonify({"status": "ok"}), 200
+
+
+@app.route('/get_bookings', methods=['GET'])
+def get_bookings():
+    bookings = load_data(BOOKINGS_FILE)
+    return jsonify(bookings if isinstance(bookings, list) else []), 200
+
 
 @app.route('/login', methods=['POST'])
 def login():
@@ -227,7 +291,6 @@ def login():
 
     if isinstance(users, dict):
         pwd_entry = users.get(username)
-        # Ha a pontos kulccsal nincs meg, keresés a telefonszám / kulcsok között
         if not pwd_entry:
             clean_user = username.replace("+", "").replace(" ", "").replace("-", "")
             for u_key, u_val in users.items():
@@ -339,10 +402,8 @@ def register():
 
         verification_codes.pop(phone, None)
 
-    # Titkosítjuk a jelszót mentés előtt (Password Hashing)
     hashed_password = generate_password_hash(password)
 
-    # Elmentjük a felhasználót és az összes adatát a Google Firebase Firestore adatbázisba
     users[username] = {
         "password": hashed_password,
         "phone": phone or username,
