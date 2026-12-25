@@ -268,7 +268,8 @@ def book_slot():
     bookings = load_data(BOOKINGS_FILE)
     if not isinstance(bookings, list):
         bookings = []
-    bookings = [b for b in bookings if b.get("username") != username]
+    # Csak az ESEDÉKES (aktív) foglalásokat cseréljük le, az ELVÉGEZVE státuszúakat megőrizzük a történetben!
+    bookings = [b for b in bookings if not (b.get("username") == username and b.get("status", "ESEDÉKES") != "ELVÉGEZVE")]
     bookings.append({
         "username": username,
         "name": name,
