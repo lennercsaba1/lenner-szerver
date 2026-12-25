@@ -1,4 +1,5 @@
 import calendar
+import json
 
 def generate_2027_calendar_html():
     month_names = [
@@ -37,18 +38,27 @@ def generate_2027_calendar_html():
                     cursor = 'default' if is_weekend else 'pointer'
                     day_str = f"2027. {month_name} {day_num}."
                     
-                    html += f'''
-                    <div onclick="alert('Napi időpontok és foglalások erre a napra: {day_str}');" style="background: {bg}; color: {color}; height: 38px; display: flex; align-items: center; justify-content: center; border-radius: 6px; font-size: 14px; font-weight: bold; cursor: {cursor};">
-                        {day_num}
-                    </div>
-                    '''
+                    if is_weekend:
+                        html += f'''
+                        <div style="background: {bg}; color: {color}; height: 38px; display: flex; align-items: center; justify-content: center; border-radius: 6px; font-size: 14px; font-weight: bold; cursor: {cursor};">
+                            {day_num}
+                        </div>
+                        '''
+                    else:
+                        html += f'''
+                        <div onclick="openDayScheduleModal('{day_str}')" style="background: {bg}; color: {color}; height: 38px; display: flex; align-items: center; justify-content: center; border-radius: 6px; font-size: 14px; font-weight: bold; cursor: {cursor};">
+                            {day_num}
+                        </div>
+                        '''
         html += '</div></div>'
     
     html += '</div>'
     return html
 
-def get_admin_html(user_count, admin_secret, users_table_html):
+def get_admin_html(user_count, admin_secret, users_table_html, bookings_list):
     calendar_html = generate_2027_calendar_html()
+    bookings_json = json.dumps(bookings_list, ensure_ascii=False)
+    
     return f"""<!DOCTYPE html>
 <html>
 <head>
@@ -161,8 +171,18 @@ def get_admin_html(user_count, admin_secret, users_table_html):
         .msg-admin {{ background: #FF8C00; color: #000; align-self: flex-end; font-weight: bold; }}
         #chat-footer {{ padding: 10px; background: #222; display: flex; gap: 5px; }}
         #chat-footer input {{ flex: 1; }}
+
+        #day-modal {{
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8);
+            display: none; justify-content: center; align-items: center; z-index: 2000;
+        }}
+        #day-modal-content {{
+            background: #1E1E1E; border: 2px solid #FF8C00; border-radius: 12px; width: 550px; max-height: 85vh;
+            display: flex; flex-direction: column; box-shadow: 0 5px 25px rgba(0,0,0,0.8); overflow: hidden;
+        }}
     </style>
     <script>
+        let allBookings = {bookings_json};
         let currentChatUser = "";
         let currentLogUser = "";
         let isChatOpen = false;
@@ -220,6 +240,63 @@ def get_admin_html(user_count, admin_secret, users_table_html):
                 card.style.setProperty('display', 'block', 'important');
             }} else {{
                 card.style.setProperty('display', 'none', 'important');
+            }}
+        }}
+
+        function openDayScheduleModal(dayStr) {{
+            let modal = document.getElementById('day-modal');
+            let title = document.getElementById('day-modal-title');
+            let body = document.getElementById('day-modal-body');
+            title.innerText = "Napi Munkarend: " + dayStr;
+
+            const hourlySlots = ["08:00", "09:00", "10:00", "11:00", "12:00", "13:00", "14:00", "15:00", "16:00"];
+            let html = '';
+
+            hourlySlots.forEach(hour => {{
+                let slotKey = dayStr + " " + hour;
+                let booking = allBookings.find(b => b.slot === slotKey);
+                
+                html += `<div style="display: flex; justify-content: space-between; align-items: center; background: #121212; padding: 12px; border-radius: 8px; border: 1px solid #333;">`;
+                html += `<span style="font-size: 16px; font-weight: bold; color: #fff;">${{hour}}</span>`;
+
+                if (booking) {{
+                    let isCompleted = (booking.status === "ELVÉGEZVE");
+                    let statusBadge = isCompleted ? 
+                        '<span style="background: rgba(39,174,96,0.2); color: #27AE60; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: bold;">🟢 ELVÉGEZVE</span>' :
+                        '<span style="background: rgba(255,140,0,0.2); color: #FF8C00; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: bold;">🔴 ESEDÉKES</span>';
+                    
+                    html += `<div style="display: flex; align-items: center; gap: 10px;">`;
+                    html += `<div style="text-align: right;"><strong style="color: #FF8C00;">${{booking.name || booking.username}}</strong><br/><small style="color: #888;">${{booking.username}}</small></div>`;
+                    html += statusBadge;
+                    
+                    if (!isCompleted) {{
+                        html += `<button onclick="completeBooking('${{slotKey}}')" style="background: #27AE60; color: #fff; padding: 4px 8px; font-size: 11px; border: none; border-radius: 4px; font-weight: bold;">Elvégezve</button>`;
+                    }}
+                    html += `<button onclick="deleteBooking('${{slotKey}}')" style="background: #C0392B; color: #fff; padding: 4px 8px; font-size: 11px; border: none; border-radius: 4px; font-weight: bold;">Törlés</button>`;
+                    html += `</div>`;
+                }} else {{
+                    html += `<span style="color: #27AE60; font-weight: bold; font-size: 13px;">Szabad</span>`;
+                }}
+                html += `</div>`;
+            }});
+
+            body.innerHTML = html;
+            modal.style.display = 'flex';
+        }}
+
+        function closeDayScheduleModal() {{
+            document.getElementById('day-modal').style.display = 'none';
+        }}
+
+        function completeBooking(slotKey) {{
+            if (confirm("Biztosan elvégzetté nyilvánítod ezt a foglalást (" + slotKey + ")?")) {{
+                window.location.href = '/admin?pass={admin_secret}&action=complete_booking&slot=' + encodeURIComponent(slotKey);
+            }}
+        }}
+
+        function deleteBooking(slotKey) {{
+            if (confirm("Biztosan törölni/lemondani szeretnéd ezt a foglalást (" + slotKey + ")?")) {{
+                window.location.href = '/admin?pass={admin_secret}&action=delete_booking&slot=' + encodeURIComponent(slotKey);
             }}
         }}
 
@@ -574,6 +651,19 @@ def get_admin_html(user_count, admin_secret, users_table_html):
         <h2 style="color: #FF8C00; margin-bottom: 8px;">2027. Évi Naptár & Időpont Nyilvántartás</h2>
         <p style="color: #aaa; font-size: 13px; margin-bottom: 15px;">Kattints bármelyik hétköznapra a napi munkaórák és foglalások megtekintéséhez.</p>
         {calendar_html}
+    </div>
+
+    <!-- NAPI MUNKAREND ÉS FOGLALÁSOK MODÁLIS ABLAK -->
+    <div id="day-modal">
+        <div id="day-modal-content">
+            <div style="background: #222; padding: 12px 15px; color: #FF8C00; font-weight: bold; display: flex; justify-content: space-between; align-items: center;">
+                <span id="day-modal-title">Napi Munkarend</span>
+                <button onclick="closeDayScheduleModal()" style="background: #444; color: #fff; padding: 2px 8px; margin:0;">X</button>
+            </div>
+            <div id="day-modal-body" style="padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; flex: 1;">
+                <!-- Óránkénti beosztás és ügyfelek -->
+            </div>
+        </div>
     </div>
 
     <!-- JOBB OLDALI NAPLÓZOTT BESZÉLGETÉS SÁV -->
