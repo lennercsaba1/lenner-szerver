@@ -278,7 +278,10 @@ def get_admin_html(user_count, admin_secret, users_table_html, bookings_list):
                     html += `<button onclick="deleteBooking('${{slotKey}}')" style="background: #C0392B; color: #fff; padding: 4px 8px; font-size: 11px; border: none; border-radius: 4px; font-weight: bold;">Törlés</button>`;
                     html += `</div>`;
                 }} else {{
+                    html += `<div style="display: flex; align-items: center; gap: 8px;">`;
                     html += `<span style="color: #27AE60; font-weight: bold; font-size: 13px;">Szabad</span>`;
+                    html += `<button onclick="adminBookSlot('${{slotKey}}')" style="background: #FF8C00; color: #000; padding: 4px 8px; font-size: 11px; border: none; border-radius: 4px; font-weight: bold;">Foglalás</button>`;
+                    html += `</div>`;
                 }}
                 html += `</div>`;
             }});
@@ -289,6 +292,12 @@ def get_admin_html(user_count, admin_secret, users_table_html, bookings_list):
 
         function closeDayScheduleModal() {{
             document.getElementById('day-modal').style.display = 'none';
+        }}
+
+        function adminBookSlot(slotKey) {{
+            let clientName = prompt("Add meg az ügyfél nevét / telefonos rendelés adatait:", "Telefonos Ügyfél");
+            if (!clientName) return;
+            window.location.href = '/admin?pass={admin_secret}&action=admin_book&slot=' + encodeURIComponent(slotKey) + '&name=' + encodeURIComponent(clientName);
         }}
 
         function completeBooking(slotKey) {{
@@ -617,8 +626,44 @@ def get_admin_html(user_count, admin_secret, users_table_html, bookings_list):
         }}
 
         function renderChatMessages(chats, username) {{
-            let bubble = document.getElementById('chat-body');
-            // ...
+            let body = document.getElementById('chat-body');
+            let html = '';
+            chats.forEach(msg => {{
+                if (msg.sender === username || (msg.sender === "Lenner Műhely" && msg.target === username)) {{
+                    let isMe = (msg.sender === "Lenner Műhely");
+                    let bubbleClass = isMe ? "msg-admin" : "msg-user";
+                    let senderName = isMe ? "Én (Műhely)" : msg.sender;
+                    let timeStr = msg.timestamp ? ' [' + msg.timestamp + ']' : '';
+                    html += '<div class="message-bubble ' + bubbleClass + '">' +
+                        '<small style="display:block; font-size:10px; opacity:0.7;">' + senderName + timeStr + '</small>' +
+                        msg.text +
+                    '</div>';
+                }}
+            }});
+            body.innerHTML = html;
+            body.scrollTop = body.scrollHeight;
+        }}
+
+        function sendAdminReply() {{
+            let input = document.getElementById('reply-text');
+            let text = input.value.trim();
+            if(!text || !currentChatUser) return;
+            fetch('/admin?pass={admin_secret}&action=reply&user=' + encodeURIComponent(currentChatUser) + '&text=' + encodeURIComponent(text))
+            .then(() => {{
+                input.value = '';
+                fetch('/admin_api_messages?pass={admin_secret}')
+                .then(res => res.json())
+                .then(chats => {{
+                    let uMsgs = chats.filter(c => c.sender === currentChatUser);
+                    userLastSeenCount[currentChatUser] = uMsgs.length;
+                    setStorage('userLastSeenCount', userLastSeenCount);
+                    renderChatMessages(chats, currentChatUser);
+                    let logSidebar = document.getElementById('log-sidebar');
+                    if (logSidebar.style.display === 'flex' && currentLogUser === currentChatUser) {{
+                        loadLoggedChats(currentLogUser);
+                    }}
+                }});
+            }});
         }}
     </script>
 </head>
