@@ -5,7 +5,7 @@ from datetime import datetime, timedelta
 from flask import Flask, request, jsonify, Response, redirect
 from werkzeug.security import generate_password_hash, check_password_hash
 
-from database import load_data, save_data, DB_FILE, CHAT_FILE, LOG_FILE, BOOKINGS_FILE
+from database import load_data, save_data, DB_FILE, CHAT_FILE, LOG_FILE, BOOKINGS_FILE, NOTIFICATIONS_FILE
 from admin_template import get_admin_html
 
 app = Flask(__name__)
@@ -231,6 +231,28 @@ def admin_api_status():
     return jsonify(status_dict), 200
 
 
+@app.route('/admin_api_notifications', methods=['GET'])
+def admin_api_notifications():
+    password = request.args.get("pass", "")
+    if password != ADMIN_SECRET:
+        return jsonify({"error": "Unauthorized"}), 401
+    notifs = load_data(NOTIFICATIONS_FILE)
+    return jsonify(notifs if isinstance(notifs, list) else []), 200
+
+
+@app.route('/admin_api_ack_notification', methods=['POST'])
+def admin_api_ack_notification():
+    data = request.get_json(silent=True) or {}
+    notif_id = data.get("id", "")
+    notifs = load_data(NOTIFICATIONS_FILE)
+    if isinstance(notifs, list):
+        for n in notifs:
+            if n.get("id") == notif_id:
+                n["read"] = True
+        save_data(NOTIFICATIONS_FILE, notifs)
+    return jsonify({"status": "ok"}), 200
+
+
 # ==========================================
 # APP VÉGPONTOK (Login, Register, SMS, Chat, Foglalások)
 # ==========================================
@@ -246,7 +268,6 @@ def book_slot():
     bookings = load_data(BOOKINGS_FILE)
     if not isinstance(bookings, list):
         bookings = []
-    # 1 active booking limit per user
     bookings = [b for b in bookings if b.get("username") != username]
     bookings.append({
         "username": username,
@@ -256,6 +277,20 @@ def book_slot():
         "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     })
     save_data(BOOKINGS_FILE, bookings)
+
+    # Értesítés küldése az adminnak
+    notifs = load_data(NOTIFICATIONS_FILE)
+    if not isinstance(notifs, list):
+        notifs = []
+    notifs.append({
+        "id": str(time.time()),
+        "type": "booking",
+        "text": f"Új foglalás: {name or username} ({slot})",
+        "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "read": False
+    })
+    save_data(NOTIFICATIONS_FILE, notifs)
+
     return jsonify({"status": "ok"}), 200
 
 
