@@ -105,6 +105,25 @@ def admin():
             save_data(BOOKINGS_FILE, bookings)
         return redirect(f"/admin?pass={ADMIN_SECRET}")
 
+    if action == "admin_book":
+        slot_to_book = request.args.get("slot", "")
+        client_name = request.args.get("name", "Telefonos Ügyfél")
+        if slot_to_book:
+            bookings = load_data(BOOKINGS_FILE)
+            if not isinstance(bookings, list):
+                bookings = []
+            already_booked = any(b.get("slot") == slot_to_book and b.get("status", "ESEDÉKES") != "ELVÉGEZVE" for b in bookings)
+            if not already_booked:
+                bookings.append({
+                    "username": f"telefon_{int(time.time())}",
+                    "name": client_name,
+                    "slot": slot_to_book,
+                    "status": "ESEDÉKES",
+                    "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+                })
+                save_data(BOOKINGS_FILE, bookings)
+        return redirect(f"/admin?pass={ADMIN_SECRET}")
+
     # Admin HTML felület összeállítása
     users = load_data(DB_FILE)
     user_count = len(users) if isinstance(users, dict) else 0
