@@ -1,4 +1,54 @@
+import calendar
+
+def generate_2027_calendar_html():
+    month_names = [
+        "Január", "Február", "Március", "Április", "Május", "Június",
+        "Július", "Augusztus", "Szeptember", "Október", "November", "December"
+    ]
+    day_headers = ["H", "K", "Sze", "Cs", "P", "Szo", "V"]
+    
+    calendar.setfirstweekday(calendar.MONDAY)
+    
+    html = '<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 15px;">'
+    
+    for m in range(1, 13):
+        month_name = month_names[m - 1]
+        cal_matrix = calendar.monthcalendar(2027, m)
+        
+        html += f'''
+        <div style="background: #121212; padding: 12px; border-radius: 8px; border: 1px solid #444;">
+            <h4 style="color: #FF8C00; text-align: center; margin: 0 0 8px 0;">2027. {month_name}</h4>
+            <div style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; text-align: center; font-weight: bold; font-size: 11px; margin-bottom: 6px;">
+        '''
+        for idx, d_header in enumerate(day_headers):
+            h_color = '#FF8C00' if idx >= 5 else '#888'
+            html += f'<div style="color: {h_color};">{d_header}</div>'
+        html += '</div>'
+        
+        html += '<div style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px;">'
+        for week in cal_matrix:
+            for c_idx, day_num in enumerate(week):
+                if day_num == 0:
+                    html += '<div></div>'
+                else:
+                    is_weekend = (c_idx >= 5)
+                    bg = 'transparent' if is_weekend else '#27AE60'
+                    color = '#555' if is_weekend else '#fff'
+                    cursor = 'default' if is_weekend else 'pointer'
+                    day_str = f"2027. {month_name} {day_num}."
+                    
+                    html += f'''
+                    <div onclick="alert('Napi időpontok és foglalások erre a napra: {day_str}');" style="background: {bg}; color: {color}; height: 28px; display: flex; align-items: center; justify-content: center; border-radius: 4px; font-size: 11px; font-weight: bold; cursor: {cursor};">
+                        {day_num}
+                    </div>
+                    '''
+        html += '</div></div>'
+    
+    html += '</div>'
+    return html
+
 def get_admin_html(user_count, admin_secret, users_table_html):
+    calendar_html = generate_2027_calendar_html()
     return f"""<!DOCTYPE html>
 <html>
 <head>
@@ -173,49 +223,6 @@ def get_admin_html(user_count, admin_secret, users_table_html):
             }}
         }}
 
-        function renderAdminCalendar() {{
-            let container = document.getElementById('admin-calendar-container');
-            if (!container || container.innerHTML.trim() !== '') return;
-            const monthNames = ["Január", "Február", "Március", "Április", "Május", "Június", "Július", "Augusztus", "Szeptember", "Október", "November", "December"];
-            const dayHeaders = ["H", "K", "Sze", "Cs", "P", "Szo", "V"];
-
-            let calendarHtml = '';
-            for (let m = 0; m < 12; m++) {{
-                let year = 2027;
-                let firstDay = new Date(year, m, 1).getDay();
-                let firstDayIndex = (firstDay === 0) ? 6 : firstDay - 1;
-                let daysInMonth = new Date(year, m + 1, 0).getDate();
-
-                calendarHtml += `<div style="background: #121212; padding: 12px; border-radius: 8px; border: 1px solid #444;">`;
-                calendarHtml += `<h4 style="color: #FF8C00; text-align: center; margin: 0 0 8px 0;">2027. ${{monthNames[m]}}</h4>`;
-                calendarHtml += `<div style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; text-align: center; font-weight: bold; font-size: 11px; color: #888; margin-bottom: 6px;">`;
-                dayHeaders.forEach((d, idx) => {{
-                    let color = idx >= 5 ? '#FF8C00' : '#888';
-                    calendarHtml += `<div style="color: ${{color}};">${{d}}</div>`;
-                }});
-                calendarHtml += `</div>`;
-
-                calendarHtml += `<div style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px;">`;
-                for (let i = 0; i < firstDayIndex; i++) {{
-                    calendarHtml += `<div></div>`;
-                }}
-                for (let d = 1; d <= daysInMonth; d++) {{
-                    let dateObj = new Date(year, m, d);
-                    let dayOfWeek = dateObj.getDay();
-                    let isWeekend = (dayOfWeek === 0 || dayOfWeek === 6);
-                    let bg = isWeekend ? 'transparent' : '#27AE60';
-                    let color = isWeekend ? '#555' : '#fff';
-                    let dayStr = `2027. ${{monthNames[m]}} ${{d}}.`;
-
-                    calendarHtml += `<div onclick="alert('Napi időpontok és foglalások erre a napra: ${{dayStr}}');" style="background: ${{bg}}; color: ${{color}}; height: 28px; display: flex; align-items: center; justify-content: center; border-radius: 4px; font-size: 11px; font-weight: bold; cursor: ${{isWeekend ? 'default' : 'pointer'}};">`;
-                    calendarHtml += `${{d}}`;
-                    calendarHtml += `</div>`;
-                }}
-                calendarHtml += `</div></div>`;
-            }}
-            container.innerHTML = calendarHtml;
-        }}
-
         function toggleUserTitleTab(username) {{
             let panel = document.getElementById('data-panel-' + username);
             if (panel) {{
@@ -235,7 +242,6 @@ def get_admin_html(user_count, admin_secret, users_table_html):
                 if (persistentBubbles[u]) {{ createOrUpdateBubble(u, false); }}
             }}
             checkMessages();
-            renderAdminCalendar();
         }};
 
         function checkMessages() {{
@@ -568,7 +574,7 @@ def get_admin_html(user_count, admin_secret, users_table_html):
         <h2 style="color: #FF8C00; margin-bottom: 8px;">2027. Évi Naptár & Időpont Nyilvántartás</h2>
         <p style="color: #aaa; font-size: 13px; margin-bottom: 15px;">Kattints bármelyik hétköznapra a napi munkaórák és foglalások megtekintéséhez.</p>
         <div id="admin-calendar-container" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 15px;">
-            <!-- Hónapok naptára -->
+            {calendar_html}
         </div>
     </div>
 
