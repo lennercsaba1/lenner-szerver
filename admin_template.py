@@ -9,23 +9,23 @@ def generate_2027_calendar_html():
     
     calendar.setfirstweekday(calendar.MONDAY)
     
-    html = '<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 15px;">'
+    html = '<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; width: 100%;">'
     
     for m in range(1, 13):
         month_name = month_names[m - 1]
         cal_matrix = calendar.monthcalendar(2027, m)
         
         html += f'''
-        <div style="background: #121212; padding: 12px; border-radius: 8px; border: 1px solid #444;">
-            <h4 style="color: #FF8C00; text-align: center; margin: 0 0 8px 0;">2027. {month_name}</h4>
-            <div style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; text-align: center; font-weight: bold; font-size: 11px; margin-bottom: 6px;">
+        <div style="background: #181818; padding: 16px; border-radius: 10px; border: 1px solid #444; box-sizing: border-box;">
+            <h3 style="color: #FF8C00; text-align: center; margin: 0 0 12px 0; font-size: 18px;">2027. {month_name}</h3>
+            <div style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; text-align: center; font-weight: bold; font-size: 13px; margin-bottom: 8px;">
         '''
         for idx, d_header in enumerate(day_headers):
-            h_color = '#FF8C00' if idx >= 5 else '#888'
+            h_color = '#FF8C00' if idx >= 5 else '#aaa'
             html += f'<div style="color: {h_color};">{d_header}</div>'
         html += '</div>'
         
-        html += '<div style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px;">'
+        html += '<div style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px;">'
         for week in cal_matrix:
             for c_idx, day_num in enumerate(week):
                 if day_num == 0:
@@ -33,12 +33,12 @@ def generate_2027_calendar_html():
                 else:
                     is_weekend = (c_idx >= 5)
                     bg = 'transparent' if is_weekend else '#27AE60'
-                    color = '#555' if is_weekend else '#fff'
+                    color = '#666' if is_weekend else '#fff'
                     cursor = 'default' if is_weekend else 'pointer'
                     day_str = f"2027. {month_name} {day_num}."
                     
                     html += f'''
-                    <div onclick="alert('Napi időpontok és foglalások erre a napra: {day_str}');" style="background: {bg}; color: {color}; height: 28px; display: flex; align-items: center; justify-content: center; border-radius: 4px; font-size: 11px; font-weight: bold; cursor: {cursor};">
+                    <div onclick="alert('Napi időpontok és foglalások erre a napra: {day_str}');" style="background: {bg}; color: {color}; height: 38px; display: flex; align-items: center; justify-content: center; border-radius: 6px; font-size: 14px; font-weight: bold; cursor: {cursor};">
                         {day_num}
                     </div>
                     '''
@@ -63,7 +63,7 @@ def get_admin_html(user_count, admin_secret, users_table_html):
         th, td {{ border: 1px solid #444; padding: 10px; text-align: left; vertical-align: middle; }}
         th {{ background: #222; }}
         
-        .card {{ background: #1E1E1E; padding: 15px; border-radius: 8px; margin-bottom: 20px; }}
+        .card {{ background: #1E1E1E; padding: 20px; border-radius: 10px; margin-bottom: 20px; box-sizing: border-box; width: 100%; }}
         input, button {{ padding: 8px; margin: 4px 0; background: #222; color: #fff; border: 1px solid #FF8C00; border-radius: 4px; }}
         button {{ background: #FF8C00; color: #000; font-weight: bold; cursor: pointer; }}
         
@@ -573,9 +573,7 @@ def get_admin_html(user_count, admin_secret, users_table_html):
     <div class="card">
         <h2 style="color: #FF8C00; margin-bottom: 8px;">2027. Évi Naptár & Időpont Nyilvántartás</h2>
         <p style="color: #aaa; font-size: 13px; margin-bottom: 15px;">Kattints bármelyik hétköznapra a napi munkaórák és foglalások megtekintéséhez.</p>
-        <div id="admin-calendar-container" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 15px;">
-            {calendar_html}
-        </div>
+        {calendar_html}
     </div>
 
     <!-- JOBB OLDALI NAPLÓZOTT BESZÉLGETÉS SÁV -->
