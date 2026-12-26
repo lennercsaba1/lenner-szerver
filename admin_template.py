@@ -1,10 +1,15 @@
 import json
 
-def get_admin_html(user_count, admin_secret, users_table_html, bookings_list):
+def get_admin_html(user_count, admin_secret, users_table_html, bookings_list, user_name_map):
     try:
         bookings_json = json.dumps(bookings_list or [], ensure_ascii=False)
     except Exception:
         bookings_json = "[]"
+    
+    try:
+        user_names_json = json.dumps(user_name_map or {}, ensure_ascii=False)
+    except Exception:
+        user_names_json = "{}"
     
     return f"""<!DOCTYPE html>
 <html>
@@ -121,6 +126,7 @@ def get_admin_html(user_count, admin_secret, users_table_html, bookings_list):
     </style>
     <script>
         let allBookings = {bookings_json};
+        let userNames = {user_names_json};
         let currentMonthIdx = 0; // 0 = Január ... 11 = December
         const monthNames = ["Január", "Február", "Március", "Április", "Május", "Június", "Július", "Augusztus", "Szeptember", "Október", "November", "December"];
         const dayHeaders = ["H", "K", "Sze", "Cs", "P", "Szo", "V"];
@@ -253,10 +259,11 @@ def get_admin_html(user_count, admin_secret, users_table_html, bookings_list):
                         '<span style="background: rgba(39,174,96,0.2); color: #27AE60; padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: bold;">🟢 ELVÉGEZVE</span>' :
                         '<span style="background: rgba(255,140,0,0.2); color: #FF8C00; padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: bold;">🔴 ESEDÉKES</span>';
                     
+                    let realName = userNames[booking.username] || booking.name || booking.username;
                     let subInfo = booking.username.startsWith("telefon_") ? "📞 Telefonos időpontfoglalás" : booking.username;
 
                     html += `<div style="display: flex; align-items: center; gap: 8px;">`;
-                    html += `<div style="text-align: right;"><strong style="color: #FF8C00; font-size: 13px;">${{booking.name || booking.username}}</strong><br/><small style="color: #888; font-size: 10px;">${{subInfo}}</small></div>`;
+                    html += `<div style="text-align: right;"><strong style="color: #FF8C00; font-size: 13px;">${{realName}}</strong><br/><small style="color: #888; font-size: 10px;">${{subInfo}}</small></div>`;
                     html += statusBadge;
                     
                     if (!isCompleted) {{
@@ -443,11 +450,12 @@ def get_admin_html(user_count, admin_secret, users_table_html, bookings_list):
                 bubble.onclick = function() {{ toggleUserChat(username); }};
                 container.appendChild(bubble);
             }}
+            let displayName = userNames[username] || username;
             if (isBlinking && (!isChatOpen || currentChatUser !== username)) {{
-                bubble.innerText = "Új üzenet: " + username;
+                bubble.innerText = "Új üzenet: " + displayName;
                 bubble.classList.add('blinking');
             }} else {{
-                bubble.innerText = username;
+                bubble.innerText = displayName;
                 bubble.classList.remove('blinking');
             }}
             persistentBubbles[username] = true;
@@ -457,17 +465,18 @@ def get_admin_html(user_count, admin_secret, users_table_html, bookings_list):
         function toggleUserChat(username) {{
             let modal = document.getElementById('chat-modal');
             let bubble = document.getElementById('bubble-' + username);
+            let displayName = userNames[username] || username;
             if (isChatOpen && currentChatUser === username) {{
                 modal.style.display = 'none';
                 isChatOpen = false;
                 if (bubble) bubble.classList.remove('blinking');
             }} else {{
                 currentChatUser = username;
-                document.getElementById('chat-title').innerText = "Chat: " + username;
+                document.getElementById('chat-title').innerText = "Chat: " + displayName;
                 modal.style.display = 'flex';
                 isChatOpen = true;
                 if (bubble) {{
-                    bubble.innerText = username;
+                    bubble.innerText = displayName;
                     bubble.classList.remove('blinking');
                 }}
                 fetch('/admin_api_messages?pass={admin_secret}')
@@ -498,12 +507,13 @@ def get_admin_html(user_count, admin_secret, users_table_html, bookings_list):
 
         function toggleLoggedChats(username) {{
             let sidebar = document.getElementById('log-sidebar');
+            let displayName = userNames[username] || username;
             if (sidebar.style.display === 'flex' && currentLogUser === username) {{
                 sidebar.style.display = 'none';
                 currentLogUser = "";
             }} else {{
                 currentLogUser = username;
-                document.getElementById('log-title').innerText = "Napló: " + username;
+                document.getElementById('log-title').innerText = "Napló: " + displayName;
                 sidebar.style.display = 'flex';
                 loadLoggedChats(username);
             }}
@@ -526,7 +536,7 @@ def get_admin_html(user_count, admin_secret, users_table_html, bookings_list):
                     userLogs.forEach(msg => {{
                         let isMe = (msg.sender === "Lenner Műhely");
                         let bubbleClass = isMe ? "msg-admin" : "msg-user";
-                        let senderLabel = isMe ? "Lenner Műhely" : msg.sender;
+                        let senderLabel = isMe ? "Lenner Műhely" : (userNames[msg.sender] || msg.sender);
                         let timeStr = msg.timestamp ? ' [' + msg.timestamp + ']' : '';
                         html += '<div>' +
                             '<small style="display:block; font-size:10px; opacity:0.7;">' + senderLabel + timeStr + '</small>' +
@@ -553,16 +563,17 @@ def get_admin_html(user_count, admin_secret, users_table_html, bookings_list):
                     alert("Nincs mit menteni, ehhez a felhasználóhoz nincsenek üzenetek.");
                     return;
                 }}
+                let displayName = userNames[currentLogUser] || currentLogUser;
                 let docContent = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/1999/xhtml">' +
-                '<head><meta charset="utf-8"><title>Napló - ' + currentLogUser + '</title></head>' +
+                '<head><meta charset="utf-8"><title>Napló - ' + displayName + '</title></head>' +
                 '<body style="font-family: Arial, sans-serif; color: #000; padding: 20px;">' +
                     '<h2 style="color: #FF8C00;">Lenner Gumiszerviz - Naplózott Beszélgetés</h2>' +
-                    '<p><strong>Ügyfél:</strong> ' + currentLogUser + '</p>' +
+                    '<p><strong>Ügyfél:</strong> ' + displayName + '</p>' +
                     '<hr style="border: 1px solid #FF8C00;"/>' +
                     '<div style="margin-top: 20px;">';
 
                 userLogs.forEach(msg => {{
-                    let senderLabel = (msg.sender === "Lenner Műhely") ? "Lenner Műhely (Admin)" : msg.sender;
+                    let senderLabel = (msg.sender === "Lenner Műhely") ? "Lenner Műhely (Admin)" : (userNames[msg.sender] || msg.sender);
                     let timeStr = msg.timestamp ? ' - ' + msg.timestamp : '';
                     docContent += '<div style="margin-bottom: 12px; padding: 8px; background: #f4f4f4; border-left: 4px solid #FF8C00;">' +
                         '<small style="color: #666; font-size: 11px;"><strong>' + senderLabel + '</strong>' + timeStr + '</small><br/>' +
@@ -576,7 +587,7 @@ def get_admin_html(user_count, admin_secret, users_table_html, bookings_list):
                 let url = URL.createObjectURL(blob);
                 let a = document.createElement('a');
                 a.href = url;
-                a.download = 'naplo_' + currentLogUser + '.doc';
+                a.download = 'naplo_' + displayName + '.doc';
                 document.body.appendChild(a);
                 a.click();
                 document.body.removeChild(a);
@@ -585,7 +596,8 @@ def get_admin_html(user_count, admin_secret, users_table_html, bookings_list):
         }}
 
         function confirmDelete(username) {{
-            if (confirm("Biztosan szeretnéd törölni ezt a felhasználót (" + username + ") és minden üzenetét?")) {{
+            let displayName = userNames[username] || username;
+            if (confirm("Biztosan szeretnéd törölni ezt a felhasználót (" + displayName + ") és minden üzenetét?")) {{
                 let pB = getStorage('persistentBubbles');
                 delete pB[username];
                 setStorage('persistentBubbles', pB);
@@ -597,7 +609,8 @@ def get_admin_html(user_count, admin_secret, users_table_html, bookings_list):
         }}
 
         function confirmClearChat(username) {{
-            if (confirm("Biztosan törölni szeretnéd " + username + " chatelőzményét? (A naplózott előzmények megmaradnak!)")) {{
+            let displayName = userNames[username] || username;
+            if (confirm("Biztosan törölni szeretnéd " + displayName + " chatelőzményét? (A naplózott előzmények megmaradnak!)")) {{
                 let pB = getStorage('persistentBubbles');
                 delete pB[username];
                 setStorage('persistentBubbles', pB);
@@ -613,9 +626,9 @@ def get_admin_html(user_count, admin_secret, users_table_html, bookings_list):
             let html = '';
             chats.forEach(msg => {{
                 if (msg.sender === username || (msg.sender === "Lenner Műhely" && msg.target === username)) {{
-                    let isMe = (msg.sender === "Lenner Műhely");
+                    let isMe = (msg.sender === "LennerMűhely");
                     let bubbleClass = isMe ? "msg-admin" : "msg-user";
-                    let senderName = isMe ? "Én (Műhely)" : msg.sender;
+                    let senderName = isMe ? "Én (Műhely)" : (userNames[msg.sender] || msg.sender);
                     let timeStr = msg.timestamp ? ' [' + msg.timestamp + ']' : '';
                     html += '<div class="message-bubble ' + bubbleClass + '">' +
                         '<small style="display:block; font-size:10px; opacity:0.7;">' + senderName + timeStr + '</small>' +
@@ -665,7 +678,7 @@ def get_admin_html(user_count, admin_secret, users_table_html, bookings_list):
         <button onclick="alert('Alkatrész megrendelések panellistája megnyitva...')" style="background: #FF8C00; color: #000; font-size: 15px; padding: 10px 20px; border-radius: 6px; border: none; font-weight: bold; cursor: pointer;">
             ⚙️ Alkatrész megrendelések
         </button>
-        <button onclick="alert('Gumiabroncs megrendelések panellistája megnyitva...')" style="background: #FF8C00; color: #000; padding: 10px 20px; border-radius: 6px; border: none; font-weight: bold; cursor: pointer;">
+        <button onclick="alert('Gumiabroncs megrendelések panellistája megnyitva...')" style="background: #FF8C00; color: #000; font-size: 15px; padding: 10px 20px; border-radius: 6px; border: none; font-weight: bold; cursor: pointer;">
             🛞 Gumiabroncs megrendelések
         </button>
     </div>
