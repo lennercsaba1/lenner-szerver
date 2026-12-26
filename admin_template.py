@@ -223,9 +223,9 @@ def get_admin_html(user_count, admin_secret, users_table_html, bookings_list):
                 let dayStr = `2027. ${{monthNames[m]}} ${{d}}.`;
 
                 if (isWeekend) {{
-                    html += `<div style="background: ${{bg}}; color: ${{color}}; height: 42px; display: flex; align-items: center; justify-content: center; border-radius: 6px; font-size: 14px; font-weight: bold;">${{d}}</div>`;
+                    html += `<div style="background: ${{bg}}; color: ${{color}}; height: 42px; display: flex; align-items: center; justify-content: center; border-radius: 8px; font-size: 16px; font-weight: bold;">${{d}}</div>`;
                 }} else {{
-                    html += `<div onclick="openDayScheduleModal('${{dayStr}}')" style="background: ${{bg}}; color: ${{color}}; height: 42px; display: flex; align-items: center; justify-content: center; border-radius: 6px; font-size: 14px; font-weight: bold; cursor: ${{cursor}}; transition: 0.2s;" onmouseover="this.style.opacity='0.8'" onmouseout="this.style.opacity='1'">${{d}}</div>`;
+                    html += `<div onclick="openDayScheduleModal('${{dayStr}}')" style="background: ${{bg}}; color: ${{color}}; height: 42px; display: flex; align-items: center; justify-content: center; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: ${{cursor}}; transition: 0.2s;" onmouseover="this.style.opacity='0.8'" onmouseout="this.style.opacity='1'">${{d}}</div>`;
                 }}
             }}
             html += '</div>';
@@ -643,7 +643,7 @@ def get_admin_html(user_count, admin_secret, users_table_html, bookings_list):
                     renderSingleMonthCalendar();
                     renderChatMessages(chats, currentChatUser);
                     let logSidebar = document.getElementById('log-sidebar');
-                    if (logsidebar.style.display === 'flex' && currentLogUser === currentChatUser) {{
+                    if (logSidebar.style.display === 'flex' && currentLogUser === currentChatUser) {{
                         loadLoggedChats(currentLogUser);
                     }}
                 }});
@@ -657,9 +657,16 @@ def get_admin_html(user_count, admin_secret, users_table_html, bookings_list):
         <button id="sound-btn" class="sound-toggle-btn" onclick="toggleSound()">🔊 Hang: BE</button>
     </div>
     
-    <div class="card" style="text-align: center; padding: 15px;">
-        <button onclick="toggleClientRegistry()" style="background: #FF8C00; color: #000; font-size: 15px; padding: 10px 24px; border-radius: 6px; border: none; font-weight: bold; cursor: pointer;">
+    <!-- HÁROM FÜL ALUL/FELÜL: Ügyfél nyilvántartás, Alkatrész megrendelések, Gumiabroncs megrendelések -->
+    <div style="display: flex; gap: 15px; justify-content: flex-start; align-items: center; margin-bottom: 25px; flex-wrap: wrap;">
+        <button onclick="toggleClientRegistry()" style="background: #FF8C00; color: #000; font-size: 15px; padding: 10px 20px; border-radius: 6px; border: none; font-weight: bold; cursor: pointer;">
             📋 Ügyfél nyilvántartás ({user_count})
+        </button>
+        <button onclick="alert('Alkatrész megrendelések panellistája megnyitva...')" style="background: #FF8C00; color: #000; font-size: 15px; padding: 10px 20px; border-radius: 6px; border: none; font-weight: bold; cursor: pointer;">
+            ⚙️ Alkatrész megrendelések
+        </button>
+        <button onclick="alert('Gumiabroncs megrendelések panellistája megnyitva...')" style="background: #FF8C00; color: #000; padding: 10px 20px; border-radius: 6px; border: none; font-weight: bold; cursor: pointer;">
+            🛞 Gumiabroncs megrendelések
         </button>
     </div>
 
