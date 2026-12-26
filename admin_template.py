@@ -202,14 +202,14 @@ def get_admin_html(user_count, admin_secret, users_table_html, bookings_list):
             let firstDayIndex = (firstDay === 0) ? 6 : firstDay - 1;
             let daysInMonth = new Date(year, m + 1, 0).getDate();
 
-            let html = '<div style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; text-align: center; font-weight: bold; font-size: 15px; margin-bottom: 12px;">';
+            let html = '<div style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; text-align: center; font-weight: bold; font-size: 14px; margin-bottom: 10px;">';
             dayHeaders.forEach((d, idx) => {{
                 let color = idx >= 5 ? '#FF8C00' : '#aaa';
                 html += `<div style="color: ${{color}};">${{d}}</div>`;
             }});
             html += '</div>';
 
-            html += '<div style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px;">';
+            html += '<div style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px;">';
             for (let i = 0; i < firstDayIndex; i++) {{
                 html += '<div></div>';
             }}
@@ -223,9 +223,9 @@ def get_admin_html(user_count, admin_secret, users_table_html, bookings_list):
                 let dayStr = `2027. ${{monthNames[m]}} ${{d}}.`;
 
                 if (isWeekend) {{
-                    html += `<div style="background: ${{bg}}; color: ${{color}}; height: 50px; display: flex; align-items: center; justify-content: center; border-radius: 8px; font-size: 16px; font-weight: bold;">${{d}}</div>`;
+                    html += `<div style="background: ${{bg}}; color: ${{color}}; height: 42px; display: flex; align-items: center; justify-content: center; border-radius: 6px; font-size: 14px; font-weight: bold;">${{d}}</div>`;
                 }} else {{
-                    html += `<div onclick="openDayScheduleModal('${{dayStr}}')" style="background: ${{bg}}; color: ${{color}}; height: 50px; display: flex; align-items: center; justify-content: center; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: ${{cursor}}; transition: 0.2s;" onmouseover="this.style.opacity='0.8'" onmouseout="this.style.opacity='1'">${{d}}</div>`;
+                    html += `<div onclick="openDayScheduleModal('${{dayStr}}')" style="background: ${{bg}}; color: ${{color}}; height: 42px; display: flex; align-items: center; justify-content: center; border-radius: 6px; font-size: 14px; font-weight: bold; cursor: ${{cursor}}; transition: 0.2s;" onmouseover="this.style.opacity='0.8'" onmouseout="this.style.opacity='1'">${{d}}</div>`;
                 }}
             }}
             html += '</div>';
@@ -244,30 +244,30 @@ def get_admin_html(user_count, admin_secret, users_table_html, bookings_list):
                 let slotKey = dayStr + " " + hour;
                 let booking = allBookings.find(b => b.slot === slotKey);
                 
-                html += `<div style="display: flex; justify-content: space-between; align-items: center; background: #121212; padding: 12px; border-radius: 8px; border: 1px solid #333;">`;
-                html += `<span style="font-size: 16px; font-weight: bold; color: #fff;">${{hour}}</span>`;
+                html += `<div style="display: flex; justify-content: space-between; align-items: center; background: #121212; padding: 8px 12px; border-radius: 6px; border: 1px solid #333;">`;
+                html += `<span style="font-size: 14px; font-weight: bold; color: #fff;">${{hour}}</span>`;
 
                 if (booking) {{
                     let isCompleted = (booking.status === "ELVÉGEZVE");
                     let statusBadge = isCompleted ? 
-                        '<span style="background: rgba(39,174,96,0.2); color: #27AE60; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: bold;">🟢 ELVÉGEZVE</span>' :
-                        '<span style="background: rgba(255,140,0,0.2); color: #FF8C00; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: bold;">🔴 ESEDÉKES</span>';
+                        '<span style="background: rgba(39,174,96,0.2); color: #27AE60; padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: bold;">🟢 ELVÉGEZVE</span>' :
+                        '<span style="background: rgba(255,140,0,0.2); color: #FF8C00; padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: bold;">🔴 ESEDÉKES</span>';
                     
                     let subInfo = booking.username.startsWith("telefon_") ? "📞 Telefonos időpontfoglalás" : booking.username;
 
-                    html += `<div style="display: flex; align-items: center; gap: 10px;">`;
-                    html += `<div style="text-align: right;"><strong style="color: #FF8C00;">${{booking.name || booking.username}}</strong><br/><small style="color: #888;">${{subInfo}}</small></div>`;
+                    html += `<div style="display: flex; align-items: center; gap: 8px;">`;
+                    html += `<div style="text-align: right;"><strong style="color: #FF8C00; font-size: 13px;">${{booking.name || booking.username}}</strong><br/><small style="color: #888; font-size: 10px;">${{subInfo}}</small></div>`;
                     html += statusBadge;
                     
                     if (!isCompleted) {{
-                        html += `<button onclick="completeBooking('${{slotKey}}')" style="background: #27AE60; color: #fff; padding: 4px 8px; font-size: 11px; border: none; border-radius: 4px; font-weight: bold;">Elvégezve</button>`;
+                        html += `<button onclick="completeBooking('${{slotKey}}')" style="background: #27AE60; color: #fff; padding: 3px 6px; font-size: 10px; border: none; border-radius: 4px; font-weight: bold;">Elvégzett</button>`;
                     }}
-                    html += `<button onclick="deleteBooking('${{slotKey}}')" style="background: #C0392B; color: #fff; padding: 4px 8px; font-size: 11px; border: none; border-radius: 4px; font-weight: bold;">Törlés</button>`;
+                    html += `<button onclick="deleteBooking('${{slotKey}}')" style="background: #C0392B; color: #fff; padding: 3px 6px; font-size: 10px; border: none; border-radius: 4px; font-weight: bold;">Törlés</button>`;
                     html += `</div>`;
                 }} else {{
                     html += `<div style="display: flex; align-items: center; gap: 8px;">`;
-                    html += `<span style="color: #27AE60; font-weight: bold; font-size: 13px;">Szabad</span>`;
-                    html += `<button onclick="adminBookSlot('${{slotKey}}')" style="background: #FF8C00; color: #000; padding: 4px 8px; font-size: 11px; border: none; border-radius: 4px; font-weight: bold;">Foglalás</button>`;
+                    html += `<span style="color: #27AE60; font-weight: bold; font-size: 12px;">Szabad</span>`;
+                    html += `<button onclick="adminBookSlot('${{slotKey}}')" style="background: #FF8C00; color: #000; padding: 3px 8px; font-size: 11px; border: none; border-radius: 4px; font-weight: bold;">Foglalás</button>`;
                     html += `</div>`;
                 }}
                 html += `</div>`;
@@ -643,7 +643,7 @@ def get_admin_html(user_count, admin_secret, users_table_html, bookings_list):
                     renderSingleMonthCalendar();
                     renderChatMessages(chats, currentChatUser);
                     let logSidebar = document.getElementById('log-sidebar');
-                    if (logSidebar.style.display === 'flex' && currentLogUser === currentChatUser) {{
+                    if (logsidebar.style.display === 'flex' && currentLogUser === currentChatUser) {{
                         loadLoggedChats(currentLogUser);
                     }}
                 }});
@@ -676,16 +676,18 @@ def get_admin_html(user_count, admin_secret, users_table_html, bookings_list):
     </div>
 
     <!-- EGYÜTTESEN BALRA NAPTÁR, JOBBRA NAPI MUNKAREND -->
-    <div style="display: flex; gap: 25px; flex-wrap: wrap; justify-content: center; align-items: flex-start; width: 100%;">
+    <div style="display: flex; gap: 25px; flex-wrap: wrap; justify-content: center; align-items: stretch; width: 100%;">
         <!-- BAL OLDAL: Hónap naptár ablak -->
-        <div class="card" style="flex: 1; min-width: 380px; max-width: 550px; padding: 25px; margin: 0;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-                <button onclick="changeMonth(-1)" style="background: #222; color: #FF8C00; border: 1px solid #FF8C00; padding: 10px 18px; font-size: 18px; border-radius: 6px; font-weight: bold; cursor: pointer;">❮ Előző</button>
-                <h2 id="admin-month-title" style="color: #FF8C00; font-size: 24px; margin: 0;">2027. Január</h2>
-                <button onclick="changeMonth(1)" style="background: #222; color: #FF8C00; border: 1px solid #FF8C00; padding: 10px 18px; font-size: 18px; border-radius: 6px; font-weight: bold; cursor: pointer;">Következő ❯</button>
+        <div class="card" style="flex: 1; min-width: 380px; max-width: 550px; padding: 25px; margin: 0; display: flex; flex-direction: column; justify-content: space-between;">
+            <div>
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                    <button onclick="changeMonth(-1)" style="background: #222; color: #FF8C00; border: 1px solid #FF8C00; padding: 10px 18px; font-size: 18px; border-radius: 6px; font-weight: bold; cursor: pointer;">❮ Előző</button>
+                    <h2 id="admin-month-title" style="color: #FF8C00; font-size: 24px; margin: 0;">2027. Január</h2>
+                    <button onclick="changeMonth(1)" style="background: #222; color: #FF8C00; border: 1px solid #FF8C00; padding: 10px 18px; font-size: 18px; border-radius: 6px; font-weight: bold; cursor: pointer;">Következő ❯</button>
+                </div>
+                <p style="color: #aaa; font-size: 14px; text-align: center; margin-bottom: 20px;">Kattints bármelyik hétköznapra a napi munkaórák és foglalások megtekintéséhez.</p>
             </div>
-            <p style="color: #aaa; font-size: 14px; text-align: center; margin-bottom: 20px;">Kattints bármelyik hétköznapra a napi munkaórák és foglalások megtekintéséhez.</p>
-            <div id="admin-single-month-container">
+            <div id="admin-single-month-container" style="flex: 1; display: flex; flex-direction: column; justify-content: center;">
                 <!-- Hónap nagy naptára -->
             </div>
         </div>
@@ -693,7 +695,7 @@ def get_admin_html(user_count, admin_secret, users_table_html, bookings_list):
         <!-- JOBB OLDAL: Napi munkarend és foglalások ablak -->
         <div class="card" id="side-schedule-card" style="flex: 1; min-width: 380px; max-width: 550px; padding: 25px; margin: 0; display: flex; flex-direction: column;">
             <h3 id="side-schedule-title" style="color: #FF8C00; font-size: 20px; margin-top: 0; margin-bottom: 15px;">Napi Munkarend & Foglalások</h3>
-            <div id="side-schedule-body" style="flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; min-height: 400px; max-height: 500px;">
+            <div id="side-schedule-body" style="display: flex; flex-direction: column; gap: 8px;">
                 <p style="color: #888; text-align: center; margin-top: 150px;">Kattints a naptárban egy napra a részletes munkaórák megtekintéséhez.</p>
             </div>
         </div>
