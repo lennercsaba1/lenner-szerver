@@ -751,3 +751,9 @@ def get_admin_html(user_count, admin_secret, users_table_html, bookings_list, us
 </body>
 </html>
 """
+
+    return template.replace("__BOOKINGS_JSON__", bookings_json) \
+                  .replace("__USER_NAMES_JSON__", user_names_json) \
+                  .replace("__ADMIN_SECRET__", admin_secret) \
+                  .replace("__USER_COUNT__", str(user_count)) \
+                  .replace("__USERS_TABLE_HTML__", users_table_html)
