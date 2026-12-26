@@ -1,62 +1,6 @@
-import calendar
 import json
 
-def generate_2027_calendar_html():
-    month_names = [
-        "Január", "Február", "Március", "Április", "Május", "Június",
-        "Július", "Augusztus", "Szeptember", "Október", "November", "December"
-    ]
-    day_headers = ["H", "K", "Sze", "Cs", "P", "Szo", "V"]
-    
-    calendar.setfirstweekday(calendar.MONDAY)
-    
-    html = '<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; width: 100%;">'
-    
-    for m in range(1, 13):
-        month_name = month_names[m - 1]
-        cal_matrix = calendar.monthcalendar(2027, m)
-        
-        html += f'''
-        <div style="background: #181818; padding: 16px; border-radius: 10px; border: 1px solid #444; box-sizing: border-box;">
-            <h3 style="color: #FF8C00; text-align: center; margin: 0 0 12px 0; font-size: 18px;">2027. {month_name}</h3>
-            <div style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; text-align: center; font-weight: bold; font-size: 13px; margin-bottom: 8px;">
-        '''
-        for idx, d_header in enumerate(day_headers):
-            h_color = '#FF8C00' if idx >= 5 else '#aaa'
-            html += f'<div style="color: {h_color};">{d_header}</div>'
-        html += '</div>'
-        
-        html += '<div style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px;">'
-        for week in cal_matrix:
-            for c_idx, day_num in enumerate(week):
-                if day_num == 0:
-                    html += '<div></div>'
-                else:
-                    is_weekend = (c_idx >= 5)
-                    bg = 'transparent' if is_weekend else '#27AE60'
-                    color = '#666' if is_weekend else '#fff'
-                    cursor = 'default' if is_weekend else 'pointer'
-                    day_str = f"2027. {month_name} {day_num}."
-                    
-                    if is_weekend:
-                        html += f'''
-                        <div style="background: {bg}; color: {color}; height: 38px; display: flex; align-items: center; justify-content: center; border-radius: 6px; font-size: 14px; font-weight: bold; cursor: {cursor};">
-                            {day_num}
-                        </div>
-                        '''
-                    else:
-                        html += f'''
-                        <div onclick="openDayScheduleModal('{day_str}')" style="background: {bg}; color: {color}; height: 38px; display: flex; align-items: center; justify-content: center; border-radius: 6px; font-size: 14px; font-weight: bold; cursor: {cursor};">
-                            {day_num}
-                        </div>
-                        '''
-        html += '</div></div>'
-    
-    html += '</div>'
-    return html
-
 def get_admin_html(user_count, admin_secret, users_table_html, bookings_list):
-    calendar_html = generate_2027_calendar_html()
     try:
         bookings_json = json.dumps(bookings_list or [], ensure_ascii=False)
     except Exception:
@@ -76,7 +20,7 @@ def get_admin_html(user_count, admin_secret, users_table_html, bookings_list):
         th, td {{ border: 1px solid #444; padding: 10px; text-align: left; vertical-align: middle; }}
         th {{ background: #222; }}
         
-        .card {{ background: #1E1E1E; padding: 20px; border-radius: 10px; margin-bottom: 20px; box-sizing: border-box; width: 100%; }}
+        .card {{ background: #1E1E1E; padding: 25px; border-radius: 12px; margin-bottom: 25px; box-sizing: border-box; width: 100%; }}
         input, button {{ padding: 8px; margin: 4px 0; background: #222; color: #fff; border: 1px solid #FF8C00; border-radius: 4px; }}
         button {{ background: #FF8C00; color: #000; font-weight: bold; cursor: pointer; }}
         
@@ -186,6 +130,10 @@ def get_admin_html(user_count, admin_secret, users_table_html, bookings_list):
     </style>
     <script>
         let allBookings = {bookings_json};
+        let currentMonthIdx = 0; // 0 = Január ... 11 = December
+        const monthNames = ["Január", "Február", "Március", "Április", "Május", "Június", "Július", "Augusztus", "Szeptember", "Október", "November", "December"];
+        const dayHeaders = ["H", "K", "Sze", "Cs", "P", "Szo", "V"];
+
         let currentChatUser = "";
         let currentLogUser = "";
         let isChatOpen = false;
@@ -244,6 +192,53 @@ def get_admin_html(user_count, admin_secret, users_table_html, bookings_list):
             }} else {{
                 card.style.setProperty('display', 'none', 'important');
             }}
+        }}
+
+        function changeMonth(direction) {{
+            currentMonthIdx += direction;
+            if (currentMonthIdx < 0) currentMonthIdx = 11;
+            if (currentMonthIdx > 11) currentMonthIdx = 0;
+            renderSingleMonthCalendar();
+        }}
+
+        function renderSingleMonthCalendar() {{
+            document.getElementById('admin-month-title').innerText = "2027. " + monthNames[currentMonthIdx];
+            let container = document.getElementById('admin-single-month-container');
+            
+            let year = 2027;
+            let m = currentMonthIdx;
+            let firstDay = new Date(year, m, 1).getDay();
+            let firstDayIndex = (firstDay === 0) ? 6 : firstDay - 1;
+            let daysInMonth = new Date(year, m + 1, 0).getDate();
+
+            let html = '<div style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; text-align: center; font-weight: bold; font-size: 15px; margin-bottom: 12px;">';
+            dayHeaders.forEach((d, idx) => {{
+                let color = idx >= 5 ? '#FF8C00' : '#aaa';
+                html += `<div style="color: ${{color}};">${{d}}</div>`;
+            }});
+            html += '</div>';
+
+            html += '<div style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px;">';
+            for (let i = 0; i < firstDayIndex; i++) {{
+                html += '<div></div>';
+            }}
+            for (let d = 1; d <= daysInMonth; d++) {{
+                let dateObj = new Date(year, m, d);
+                let dayOfWeek = dateObj.getDay();
+                let isWeekend = (dayOfWeek === 0 || dayOfWeek === 6);
+                let bg = isWeekend ? 'transparent' : '#27AE60';
+                let color = isWeekend ? '#555' : '#fff';
+                let cursor = isWeekend ? 'default' : 'pointer';
+                let dayStr = `2027. ${{monthNames[m]}} ${{d}}.`;
+
+                if (isWeekend) {{
+                    html += `<div style="background: ${{bg}}; color: ${{color}}; height: 50px; display: flex; align-items: center; justify-content: center; border-radius: 8px; font-size: 16px; font-weight: bold;">${{d}}</div>`;
+                }} else {{
+                    html += `<div onclick="openDayScheduleModal('${{dayStr}}')" style="background: ${{bg}}; color: ${{color}}; height: 50px; display: flex; align-items: center; justify-content: center; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: ${{cursor}}; transition: 0.2s;" onmouseover="this.style.opacity='0.8'" onmouseout="this.style.opacity='1'">${{d}}</div>`;
+                }}
+            }}
+            html += '</div>';
+            container.innerHTML = html;
         }}
 
         function openDayScheduleModal(dayStr) {{
@@ -333,6 +328,7 @@ def get_admin_html(user_count, admin_secret, users_table_html, bookings_list):
                 if (persistentBubbles[u]) {{ createOrUpdateBubble(u, false); }}
             }}
             checkMessages();
+            renderSingleMonthCalendar();
         }};
 
         function checkMessages() {{
@@ -400,8 +396,8 @@ def get_admin_html(user_count, admin_secret, users_table_html, bookings_list):
                 rows.sort((a, b) => {{
                     let dotA = a.querySelector('.status-dot');
                     let dotB = b.querySelector('.status-dot');
-                    let onA = dotA ? parseInt(dotA.getAttribute('data-online') || '0') : 0;
-                    let onB = dotB ? parseInt(dotB.getAttribute('data-online') || '0') : 0;
+                    let onA = dotA ? parseInt(dotA.getAttribute('data-online'] || '0') : 0;
+                    let onB = dotB ? parseInt(dotB.getAttribute('data-online'] || '0') : 0;
 
                     if (onA !== onB) {{
                         return onB - onA;
@@ -659,6 +655,7 @@ def get_admin_html(user_count, admin_secret, users_table_html, bookings_list):
                     let uMsgs = chats.filter(c => c.sender === currentChatUser);
                     userLastSeenCount[currentChatUser] = uMsgs.length;
                     setStorage('userLastSeenCount', userLastSeenCount);
+                    renderSingleMonthCalendar();
                     renderChatMessages(chats, currentChatUser);
                     let logSidebar = document.getElementById('log-sidebar');
                     if (logSidebar.style.display === 'flex' && currentLogUser === currentChatUser) {{
@@ -693,11 +690,17 @@ def get_admin_html(user_count, admin_secret, users_table_html, bookings_list):
         </table>
     </div>
 
-    <!-- 2027-ES ÉVI NAPTÁR KÖZVETLENÜL A KEZDŐLAPON -->
-    <div class="card">
-        <h2 style="color: #FF8C00; margin-bottom: 8px;">2027. Évi Naptár & Időpont Nyilvántartás</h2>
-        <p style="color: #aaa; font-size: 13px; margin-bottom: 15px;">Kattints bármelyik hétköznapra a napi munkaórák és foglalások megtekintéséhez.</p>
-        {calendar_html}
+    <!-- 2027-ES ÉVI NAPTÁR EGY HÓNAPOS NÉZET + NYILAK -->
+    <div class="card" style="max-width: 700px; margin: 0 auto; padding: 25px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <button onclick="changeMonth(-1)" style="background: #222; color: #FF8C00; border: 1px solid #FF8C00; padding: 10px 18px; font-size: 18px; border-radius: 6px; font-weight: bold; cursor: pointer;">❮ Előző</button>
+            <h2 id="admin-month-title" style="color: #FF8C00; font-size: 24px; margin: 0;">2027. Január</h2>
+            <button onclick="changeMonth(1)" style="background: #222; color: #FF8C00; border: 1px solid #FF8C00; padding: 10px 18px; font-size: 18px; border-radius: 6px; font-weight: bold; cursor: pointer;">Következő ❯</button>
+        </div>
+        <p style="color: #aaa; font-size: 14px; text-align: center; margin-bottom: 20px;">Kattints bármelyik hétköznapra a napi munkaórák és foglalások megtekintéséhez.</p>
+        <div id="admin-single-month-container">
+            <!-- Itt jelenik meg az aktuális hónap nagy naptára -->
+        </div>
     </div>
 
     <!-- NAPI MUNKAREND ÉS FOGLALÁSOK MODÁLIS ABLAK -->
