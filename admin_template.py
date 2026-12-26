@@ -396,8 +396,8 @@ def get_admin_html(user_count, admin_secret, users_table_html, bookings_list):
                 rows.sort((a, b) => {{
                     let dotA = a.querySelector('.status-dot');
                     let dotB = b.querySelector('.status-dot');
-                    let onA = dotA ? parseInt(dotA.getAttribute('data-online'] || '0') : 0;
-                    let onB = dotB ? parseInt(dotB.getAttribute('data-online'] || '0') : 0;
+                    let onA = dotA ? parseInt(dotA.getAttribute('data-online') || '0') : 0;
+                    let onB = dotB ? parseInt(dotB.getAttribute('data-online') || '0') : 0;
 
                     if (onA !== onB) {{
                         return onB - onA;
