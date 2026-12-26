@@ -208,7 +208,19 @@ def admin():
     if not isinstance(bookings, list):
         bookings = []
 
-    html = get_admin_html(user_count, ADMIN_SECRET, users_table_html, bookings)
+    user_name_map = {}
+    if isinstance(users, dict):
+        for u, data in users.items():
+            if isinstance(data, dict):
+                real_name = data.get("name") or data.get("fullName") or u
+                user_name_map[str(u)] = str(real_name)
+                p = data.get("phone")
+                if p:
+                    user_name_map[str(p)] = str(real_name)
+            else:
+                user_name_map[str(u)] = str(u)
+
+    html = get_admin_html(user_count, ADMIN_SECRET, users_table_html, bookings, user_name_map)
     return Response(html, mimetype='text/html')
 
 
