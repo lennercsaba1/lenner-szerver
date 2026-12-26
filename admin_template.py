@@ -118,15 +118,6 @@ def get_admin_html(user_count, admin_secret, users_table_html, bookings_list):
         .msg-admin {{ background: #FF8C00; color: #000; align-self: flex-end; font-weight: bold; }}
         #chat-footer {{ padding: 10px; background: #222; display: flex; gap: 5px; }}
         #chat-footer input {{ flex: 1; }}
-
-        #day-modal {{
-            position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8);
-            display: none; justify-content: center; align-items: center; z-index: 2000;
-        }}
-        #day-modal-content {{
-            background: #1E1E1E; border: 2px solid #FF8C00; border-radius: 12px; width: 550px; max-height: 85vh;
-            display: flex; flex-direction: column; box-shadow: 0 5px 25px rgba(0,0,0,0.8); overflow: hidden;
-        }}
     </style>
     <script>
         let allBookings = {bookings_json};
@@ -242,9 +233,8 @@ def get_admin_html(user_count, admin_secret, users_table_html, bookings_list):
         }}
 
         function openDayScheduleModal(dayStr) {{
-            let modal = document.getElementById('day-modal');
-            let title = document.getElementById('day-modal-title');
-            let body = document.getElementById('day-modal-body');
+            let title = document.getElementById('side-schedule-title');
+            let body = document.getElementById('side-schedule-body');
             title.innerText = "Napi Munkarend: " + dayStr;
 
             const hourlySlots = ["08:00", "09:00", "10:00", "11:00", "12:00", "13:00", "14:00", "15:00", "16:00"];
@@ -284,11 +274,6 @@ def get_admin_html(user_count, admin_secret, users_table_html, bookings_list):
             }});
 
             body.innerHTML = html;
-            modal.style.display = 'flex';
-        }}
-
-        function closeDayScheduleModal() {{
-            document.getElementById('day-modal').style.display = 'none';
         }}
 
         function adminBookSlot(slotKey) {{
@@ -690,28 +675,26 @@ def get_admin_html(user_count, admin_secret, users_table_html, bookings_list):
         </table>
     </div>
 
-    <!-- 2027-ES ÉVI NAPTÁR EGY HÓNAPOS NÉZET + NYILAK -->
-    <div class="card" style="max-width: 700px; margin: 0 auto; padding: 25px;">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-            <button onclick="changeMonth(-1)" style="background: #222; color: #FF8C00; border: 1px solid #FF8C00; padding: 10px 18px; font-size: 18px; border-radius: 6px; font-weight: bold; cursor: pointer;">❮ Előző</button>
-            <h2 id="admin-month-title" style="color: #FF8C00; font-size: 24px; margin: 0;">2027. Január</h2>
-            <button onclick="changeMonth(1)" style="background: #222; color: #FF8C00; border: 1px solid #FF8C00; padding: 10px 18px; font-size: 18px; border-radius: 6px; font-weight: bold; cursor: pointer;">Következő ❯</button>
-        </div>
-        <p style="color: #aaa; font-size: 14px; text-align: center; margin-bottom: 20px;">Kattints bármelyik hétköznapra a napi munkaórák és foglalások megtekintéséhez.</p>
-        <div id="admin-single-month-container">
-            <!-- Itt jelenik meg az aktuális hónap nagy naptára -->
-        </div>
-    </div>
-
-    <!-- NAPI MUNKAREND ÉS FOGLALÁSOK MODÁLIS ABLAK -->
-    <div id="day-modal">
-        <div id="day-modal-content">
-            <div style="background: #222; padding: 12px 15px; color: #FF8C00; font-weight: bold; display: flex; justify-content: space-between; align-items: center;">
-                <span id="day-modal-title">Napi Munkarend</span>
-                <button onclick="closeDayScheduleModal()" style="background: #444; color: #fff; padding: 2px 8px; margin:0;">X</button>
+    <!-- EGYÜTTESEN BALRA NAPTÁR, JOBBRA NAPI MUNKAREND -->
+    <div style="display: flex; gap: 25px; flex-wrap: wrap; justify-content: center; align-items: flex-start; width: 100%;">
+        <!-- BAL OLDAL: Hónap naptár ablak -->
+        <div class="card" style="flex: 1; min-width: 380px; max-width: 550px; padding: 25px; margin: 0;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                <button onclick="changeMonth(-1)" style="background: #222; color: #FF8C00; border: 1px solid #FF8C00; padding: 10px 18px; font-size: 18px; border-radius: 6px; font-weight: bold; cursor: pointer;">❮ Előző</button>
+                <h2 id="admin-month-title" style="color: #FF8C00; font-size: 24px; margin: 0;">2027. Január</h2>
+                <button onclick="changeMonth(1)" style="background: #222; color: #FF8C00; border: 1px solid #FF8C00; padding: 10px 18px; font-size: 18px; border-radius: 6px; font-weight: bold; cursor: pointer;">Következő ❯</button>
             </div>
-            <div id="day-modal-body" style="padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; flex: 1;">
-                <!-- Óránkénti beosztás és ügyfelek -->
+            <p style="color: #aaa; font-size: 14px; text-align: center; margin-bottom: 20px;">Kattints bármelyik hétköznapra a napi munkaórák és foglalások megtekintéséhez.</p>
+            <div id="admin-single-month-container">
+                <!-- Hónap nagy naptára -->
+            </div>
+        </div>
+
+        <!-- JOBB OLDAL: Napi munkarend és foglalások ablak -->
+        <div class="card" id="side-schedule-card" style="flex: 1; min-width: 380px; max-width: 550px; padding: 25px; margin: 0; display: flex; flex-direction: column;">
+            <h3 id="side-schedule-title" style="color: #FF8C00; font-size: 20px; margin-top: 0; margin-bottom: 15px;">Napi Munkarend & Foglalások</h3>
+            <div id="side-schedule-body" style="flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; min-height: 400px; max-height: 500px;">
+                <p style="color: #888; text-align: center; margin-top: 150px;">Kattints a naptárban egy napra a részletes munkaórák megtekintéséhez.</p>
             </div>
         </div>
     </div>
