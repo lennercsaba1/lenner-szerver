@@ -118,9 +118,9 @@ def get_admin_html(user_count, admin_secret, users_table_html, bookings_list, us
             display: flex; justify-content: space-between; align-items: center; border-top-left-radius: 8px; border-top-right-radius: 8px;
         }}
         #chat-body {{ flex: 1; padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }}
-        .message-bubble {{ padding: 8px 12px; border-radius: 6px; max-width: 85%; font-size: 14px; margin-bottom: 6px; }}
-        .msg-user {{ background: #333; align-self: flex-start; }}
-        .msg-admin {{ background: #FF8C00; color: #000; align-self: flex-end; font-weight: bold; }}
+        .message-bubble {{ padding: 8px 12px; border-radius: 8px; max-width: 80%; font-size: 14px; word-break: break-word; }}
+        .msg-user {{ background: #333; color: #fff; }}
+        .msg-admin {{ background: #FF8C00; color: #000; font-weight: bold; }}
         #chat-footer {{ padding: 10px; background: #222; display: flex; gap: 5px; }}
         #chat-footer input {{ flex: 1; }}
     </style>
@@ -259,11 +259,10 @@ def get_admin_html(user_count, admin_secret, users_table_html, bookings_list, us
                         '<span style="background: rgba(39,174,96,0.2); color: #27AE60; padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: bold;">🟢 ELVÉGEZVE</span>' :
                         '<span style="background: rgba(255,140,0,0.2); color: #FF8C00; padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: bold;">🔴 ESEDÉKES</span>';
                     
-                    let realName = userNames[booking.username] || booking.name || booking.username;
                     let subInfo = booking.username.startsWith("telefon_") ? "📞 Telefonos időpontfoglalás" : booking.username;
 
                     html += `<div style="display: flex; align-items: center; gap: 8px;">`;
-                    html += `<div style="text-align: right;"><strong style="color: #FF8C00; font-size: 13px;">${{realName}}</strong><br/><small style="color: #888; font-size: 10px;">${{subInfo}}</small></div>`;
+                    html += `<div style="text-align: right;"><strong style="color: #FF8C00; font-size: 13px;">${{booking.name || booking.username}}</strong><br/><small style="color: #888; font-size: 10px;">${{subInfo}}</small></div>`;
                     html += statusBadge;
                     
                     if (!isCompleted) {{
@@ -388,8 +387,8 @@ def get_admin_html(user_count, admin_secret, users_table_html, bookings_list, us
                 rows.sort((a, b) => {{
                     let dotA = a.querySelector('.status-dot');
                     let dotB = b.querySelector('.status-dot');
-                    let onA = dotA ? parseInt(dotA.getAttribute('data-online') || '0') : 0;
-                    let onB = dotB ? parseInt(dotB.getAttribute('data-online') || '0') : 0;
+                    let onA = dotA ? parseInt(dotA.getAttribute('data-online'] || '0') : 0;
+                    let onB = dotB ? parseInt(dotB.getAttribute('data-online'] || '0') : 0;
 
                     if (onA !== onB) {{
                         return onB - onA;
@@ -626,13 +625,14 @@ def get_admin_html(user_count, admin_secret, users_table_html, bookings_list, us
             let html = '';
             chats.forEach(msg => {{
                 if (msg.sender === username || (msg.sender === "Lenner Műhely" && msg.target === username)) {{
-                    let isMe = (msg.sender === "LennerMűhely");
+                    let isMe = (msg.sender === "Lenner Műhely");
                     let bubbleClass = isMe ? "msg-admin" : "msg-user";
+                    let flexAlign = isMe ? "align-items: flex-end;" : "align-items: flex-start;";
                     let senderName = isMe ? "Én (Műhely)" : (userNames[msg.sender] || msg.sender);
                     let timeStr = msg.timestamp ? ' [' + msg.timestamp + ']' : '';
-                    html += '<div class="message-bubble ' + bubbleClass + '">' +
-                        '<small style="display:block; font-size:10px; opacity:0.7;">' + senderName + timeStr + '</small>' +
-                        msg.text +
+                    html += '<div style="display: flex; flex-direction: column; ' + flexAlign + ' width: 100%; margin-bottom: 8px;">' +
+                        '<small style="font-size: 10px; opacity: 0.7; margin-bottom: 2px;">' + senderName + timeStr + '</small>' +
+                        '<div class="message-bubble ' + bubbleClass + '">' + msg.text + '</div>' +
                     '</div>';
                 }}
             }});
